@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Face Attendance System</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1d2433;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+        h1, h2, h3 {
+            margin-top: 0;
+        }
+        .role-buttons {
+            display: flex;
+            gap: 14px;
+            margin-top: 14px;
+        }
+        button {
+            background: #1e63ff;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        button.secondary {
+            background: #344054;
+        }
+        button:disabled {
+            background: #a0b4e8;
+            cursor: not-allowed;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d4dbe8;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+        .hidden {
+            display: none;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .list-box {
+            max-height: 420px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f4;
+            border-radius: 8px;
+        }
+        .calendar-month {
+            margin-top: 16px;
+        }
+        .calendar-title {
+            margin: 10px 0 8px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(32px, 1fr));
+            gap: 4px;
+        }
+        .calendar-cell {
+            min-height: 32px;
+            border-radius: 8px;
+            background: #f9fbff;
+            padding: 6px 4px;
+            font-size: 12px;
+            text-align: center;
+            border: 1px solid #e2e8f4;
+            line-height: 1.2;
+        }
+        .calendar-cell.present {
+            background: #d1fae5;
+            border-color: #6ee7b7;
+            color: #065f46;
+        }
+        .calendar-cell.absent {
+            background: #fee2e2;
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
+        .calendar-cell.leave {
+            background: #fef3c7;
+            border-color: #fbbf24;
+            color: #92400e;
+        }
+        .calendar-cell.future {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+            color: #475569;
+        }
+        .calendar-cell.header {
+            background: transparent;
+            border: none;
+            color: #475569;
+            font-weight: 700;
+        }
+        .calendar-legend {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .calendar-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+        .calendar-legend .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .student-item {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e7ebf3;
+            cursor: pointer;
+        }
+        .student-item:hover {
+            background: #f3f7ff;
+        }
+        .danger {
+            color: #d80027;
+            font-weight: 700;
+        }
+        .ok {
+            color: #087443;
+            font-weight: 700;
+        }
+        .leave {
+            color: #f59e0b;
+            font-weight: 700;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+        th, td {
+            border: 1px solid #e5eaf5;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background: #eef3ff;
+        }
+        #video {
+            width: 100%;
+            max-width: 420px;
+            border-radius: 8px;
+            border: 1px solid #d6dcef;
+        }
+        canvas {
+            width: 100%;
+            max-width: 500px;
+            height: 240px;
+            border: 1px solid #e1e6f2;
+            border-radius: 8px;
+            background: #fff;
+        }
+        .status {
+            margin-top: 8px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loginCard" class="card">
+            <h1>Face Recognition Attendance</h1>
+            <p>Select your portal to continue.</p>
+            <div class="role-buttons">
+                <button onclick="showStudentLogin()">Student</button>
+                <button class="secondary" onclick="showTeacherLogin()">Teacher</button>
+            </div>
+        </div>
+
+        <div id="studentLoginCard" class="card hidden">
+            <h2>Student Login</h2>
+            <input id="studentName" placeholder="Enter Student Name (e.g., Student 01)" />
+            <input id="studentRegNo" placeholder="Enter Register Number (912824243001 - 912824243060)" />
+            <button onclick="studentLogin()">Login</button>
+            <button class="secondary" onclick="goHome()">Back</button>
+            <p id="studentLoginMsg" class="status"></p>
+        </div>
+
+        <div id="teacherLoginCard" class="card hidden">
+            <h2>Teacher Login</h2>
+            <input id="teacherPassword" type="password" placeholder="Enter Teacher Portal Password" />
+            <button onclick="teacherLogin()">Login</button>
+            <button class="secondary" onclick="goHome()">Back</button>
+            <p id="teacherLoginMsg" class="status"></p>
+        </div>
+
+        <div id="studentPortal" class="hidden">
+            <div class="card">
+                <h2>Student Portal</h2>
+                <div id="studentDetails"></div>
+                <button id="attendanceBtn" onclick="openCameraForAttendance()">Attendance</button>
+                <button class="secondary" onclick="goHome()">Logout</button>
+            </div>
+
+            <div class="card hidden" id="cameraCard">
+                <h3 id="cameraTitle">Register your face</h3>
+                <p style="font-size: 14px; color: #666;">Note: Location access is required to mark attendance. Attendance can only be marked between 9:00 AM and 4:05 PM, and only once per day. If attendance cannot be marked, all applicable reasons will be shown.</p>
+                <p style="font-size: 13px; color: #555; background: #fff9e6; padding: 8px; border-radius: 4px;">📌 Sundays are college holidays and will be marked as "Leave" automatically.</p>
+                <video id="video" autoplay></video>
+                <canvas id="captureCanvas" width="480" height="360" class="hidden"></canvas>
+                <div style="margin-top: 10px;">
+                    <button onclick="captureFace()">Capture</button>
+                    <button class="secondary" onclick="stopCamera()">Close Camera</button>
+                </div>
+                <p id="cameraMsg" class="status"></p>
+            </div>
+
+            <div class="card">
+                <h3>Attendance Details</h3>
+                <div id="studentAttendanceSummary"></div>
+                <canvas id="studentGraphCanvas" width="500" height="240"></canvas>
+                <div id="studentAttendanceTable"></div>
+            </div>
+
+            <div class="card">
+                <h3>Attendance Calendar</h3>
+                <div id="studentAttendanceCalendar"></div>
+                <p class="status">Calendar shown from Jan 5, 2026 to Apr 30, 2026. Sundays are holidays.</p>
+            </div>
+        </div>
+
+        <div id="teacherPortal" class="hidden">
+            <div class="card">
+                <h2>Teacher Portal</h2>
+                <p>All 60 students are listed below.</p>
+                <button class="secondary" onclick="goHome()">Logout</button>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>Student List</h3>
+                    <div id="teacherStudentList" class="list-box"></div>
+                </div>
+
+                <div class="card">
+                    <h3>Selected Student Details</h3>
+                    <div id="teacherStudentDetails">Select a student from the list.</div>
+                    <canvas id="teacherGraphCanvas" width="500" height="240"></canvas>
+                    <div id="teacherStudentAttendance"></div>
+                    <div id="teacherStudentCalendar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Students Below 75% Attendance</h3>
+                <div id="lowAttendanceList"></div>
+            </div>
+
+            <div class="card">
+                <h3>Students with 100% Attendance</h3>
+                <div id="perfectAttendanceList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CALENDAR_START_DATE = "2026-01-05";
+        const CALENDAR_END_DATE = "2026-04-30";
+        let currentStudent = null;
+        let cameraStream = null;
+
+        function formatValue(val) {
+            return (val === null || val === undefined || val === "") ? "—" : val;
+        }
+
+        function hideAllSections() {
+            document.getElementById("studentLoginCard").classList.add("hidden");
+            document.getElementById("studentPortal").classList.add("hidden");
+            document.getElementById("teacherLoginCard").classList.add("hidden");
+            document.getElementById("teacherPortal").classList.add("hidden");
+        }
+
+        function showTeacherLogin() {
+            hideAllSections();
+            document.getElementById("loginCard").classList.add("hidden");
+            document.getElementById("teacherLoginCard").classList.remove("hidden");
+        }
+
+        async function teacherLogin() {
+            const password = document.getElementById("teacherPassword").value;
+            const msg = document.getElementById("teacherLoginMsg");
+            msg.textContent = "";
+            msg.className = "status";
+
+            if (password !== "0****0") {
+                msg.textContent = "Invalid password. Please try again.";
+                msg.className = "status danger";
+                return;
+            }
+
+            hideAllSections();
+            document.getElementById("loginCard").classList.add("hidden");
+            document.getElementById("teacherPortal").classList.remove("hidden");
+            await loadTeacherStudents();
+            await loadLowAttendanceList();
+            await loadPerfectAttendanceList();
+        }
+
+        function showStudentLogin() {
+            stopCamera();
+            currentStudent = null;
+            hideAllSections();
+            document.getElementById("loginCard").classList.remove("hidden");
+
+            document.getElementById("studentLoginCard").classList.remove("hidden");
+        }
+
+        async function studentLogin() {
+            const name = document.getElementById("studentName").value.trim();
+            const regNo = document.getElementById("studentRegNo").value.trim();
+            const msg = document.getElementById("studentLoginMsg");
+            msg.textContent = "";
+            msg.className = "status";
+
+            if (!name) {
+                msg.textContent = "Please enter your name.";
+                msg.className = "status danger";
+                return;
+            }
+
+            if (!/^9128242430(0[1-9]|[1-5][0-9]|60)$/.test(regNo)) {
+                msg.textContent = "Register number should be between 912824243001 and 912824243060.";
+                msg.className = "status danger";
+                return;
+            }
+
+            try {
+                const response = await fetch("/api/student-login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: name, reg_no: regNo })
+                });
+
+                let data = {};
+                const contentType = response.headers.get("content-type") || "";
+                if (contentType.includes("application/json")) {
+                    data = await response.json();
+                }
+
+                if (!response.ok) {
+                    msg.textContent = data.message || "Login failed. Please try again.";
+                    msg.className = "status danger";
+                    return;
+                }
+
+                currentStudent = data;
+                document.getElementById("studentDetails").innerHTML = `
+                    <p><b>Name:</b> ${formatValue(data.name)}</p>
+                    <p><b>Register Number:</b> ${formatValue(data.reg_no)}</p>
+                    <p><b>Father's Name:</b> ${formatValue(data.father_name)}</p>
+                    <p><b>Email:</b> ${formatValue(data.email)}</p>
+                    <p><b>Course:</b> ${formatValue(data.course)}</p>
+                    <p><b>College:</b> ${formatValue(data.college)}</p>
+                `;
+
+                hideAllSections();
+                document.getElementById("loginCard").classList.add("hidden");
+                document.getElementById("studentPortal").classList.remove("hidden");
+                await loadStudentAttendance();
+            } catch (error) {
+                msg.textContent = "Unable to reach server. Make sure Flask app is running.";
+                msg.className = "status danger";
+            }
+        }
+
+        async function loadStudentAttendance() {
+            const res = await fetch(`/api/student-attendance/${currentStudent.id}`);
+            const data = await res.json();
+            renderAttendanceSummary("studentAttendanceSummary", data.summary);
+            renderAttendanceTable("studentAttendanceTable", data.records);
+            renderAttendanceCalendar("studentAttendanceCalendar", data.records);
+            drawAttendanceGraph("studentGraphCanvas", data.summary.present_days, data.summary.absent_days);
+        }
+
+        async function openCameraForAttendance() {
+            const cameraCard = document.getElementById("cameraCard");
+            const title = document.getElementById("cameraTitle");
+            const msg = document.getElementById("cameraMsg");
+            const video = document.getElementById("video");
+            msg.textContent = "";
+            msg.className = "status";
+
+            title.textContent = currentStudent.face_registered ? "Scan face for attendance" : "Register your face";
+            cameraCard.classList.remove("hidden");
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = cameraStream;
+                video.muted = true;
+                video.playsInline = true;
+
+                // Wait for video to have data available
+                await new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => reject(new Error("Camera timeout")), 5000);
+                    
+                    video.onloadedmetadata = () => {
+                        clearTimeout(timeout);
+                        video.play().then(resolve).catch(reject);
+                    };
+                    
+                    // Fallback for browsers that don't fire loadedmetadata immediately
+                    setTimeout(() => {
+                        if (video.readyState >= 1) {
+                            clearTimeout(timeout);
+                            video.play().then(resolve).catch(reject);
+                        }
+                    }, 100);
+                });
+                
+                msg.textContent = "Camera ready. Click Capture to take a photo.";
+                msg.className = "status ok";
+            } catch (error) {
+                msg.textContent = "Unable to open camera. Please allow permission and try again.";
+                msg.className = "status danger";
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            document.getElementById("cameraCard").classList.add("hidden");
+        }
+
+        async function captureFace() {
+            const video = document.getElementById("video");
+            const canvas = document.getElementById("captureCanvas");
+            const msg = document.getElementById("cameraMsg");
+
+            try {
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = canvas.toDataURL("image/jpeg");
+
+                // Get user location
+                let userLocation = null;
+                try {
+                    userLocation = await new Promise((resolve, reject) => {
+                        navigator.geolocation.getCurrentPosition(resolve, reject, {
+                            enableHighAccuracy: true,
+                            timeout: 10000,
+                            maximumAge: 300000  // 5 minutes
+                        });
+                    });
+                } catch (locationError) {
+                    msg.textContent = "Location access is required to mark attendance. Please allow location permission.";
+                    msg.className = "status danger";
+                    return;
+                }
+
+                const endpoint = currentStudent.face_registered ? "/api/mark-attendance" : "/api/register-face";
+                msg.textContent = "Processing...";
+                msg.className = "status";
+                
+                const requestData = { student_id: currentStudent.id, image_data: imageData };
+                if (endpoint === "/api/mark-attendance") {
+                    requestData.latitude = userLocation.coords.latitude;
+                    requestData.longitude = userLocation.coords.longitude;
+                }
+                
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    msg.textContent = result.message || "Unable to complete capture.";
+                    msg.className = "status ok";
+                    if (!currentStudent.face_registered) {
+                        currentStudent.face_registered = true;
+                        document.getElementById("cameraTitle").textContent = "Scan face for attendance";
+                    }
+                    await loadStudentAttendance();
+                } else {
+                    // Handle error messages with issues
+                    if (result.issues && result.issues.length > 0) {
+                        msg.innerHTML = result.message + "<br><br>" + result.issues.map(issue => "• " + issue).join("<br>");
+                    } else {
+                        msg.textContent = result.message || "Unable to complete capture.";
+                    }
+                    msg.className = "status danger";
+                }
+            } catch (error) {
+                msg.textContent = "Error during capture: " + error.message;
+                msg.className = "status danger";
+            }
+        }
+
+        async function openTeacherPortal() {
+            showTeacherLogin();
+        }
+
+        async function loadTeacherStudents() {
+            const response = await fetch("/api/teacher/students");
+            const students = await response.json();
+            const list = document.getElementById("teacherStudentList");
+            list.innerHTML = students.map(student => `
+                <div class="student-item" onclick="viewTeacherStudent(${student.id})">
+                    <b>${student.name}</b><br/>
+                    <small>${student.reg_no}</small>
+                </div>
+            `).join("");
+        }
+
+        async function viewTeacherStudent(studentId) {
+            const detailsDiv = document.getElementById("teacherStudentDetails");
+            const attendanceDiv = document.getElementById("teacherStudentAttendance");
+            try {
+                const response = await fetch(`/api/teacher/student/${studentId}`);
+                const data = await response.json();
+                if (!response.ok) {
+                    detailsDiv.innerHTML = `<p class="danger">${data.message || "Unable to load student details."}</p>`;
+                    attendanceDiv.innerHTML = "";
+                    return;
+                }
+
+                const s = data.student;
+                detailsDiv.innerHTML = `
+                    <p><b>Name:</b> ${formatValue(s.name)}</p>
+                    <p><b>Register Number:</b> ${formatValue(s.reg_no)}</p>
+                    <p><b>Father's Name:</b> ${formatValue(s.father_name)}</p>
+                    <p><b>Email:</b> ${formatValue(s.email)}</p>
+                    <p><b>Course:</b> ${formatValue(s.course)}</p>
+                    <p><b>College:</b> ${formatValue(s.college)}</p>
+                `;
+                renderAttendanceTable("teacherStudentAttendance", data.records);
+                renderAttendanceCalendar("teacherStudentCalendar", data.records);
+                drawAttendanceGraph("teacherGraphCanvas", data.summary.present_days, data.summary.absent_days);
+            } catch (error) {
+                detailsDiv.innerHTML = `<p class="danger">Failed to load student details.</p>`;
+                attendanceDiv.innerHTML = "";
+            }
+        }
+
+        async function loadLowAttendanceList() {
+            const response = await fetch("/api/teacher/low-attendance");
+            const students = await response.json();
+            const div = document.getElementById("lowAttendanceList");
+            if (students.length === 0) {
+                div.innerHTML = "<p class='ok'>No students below 75% attendance.</p>";
+                return;
+            }
+
+            div.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Register Number</th>
+                            <th>Attendance %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${students.map(s => `
+                            <tr>
+                                <td>${s.name}</td>
+                                <td>${s.reg_no}</td>
+                                <td class="danger">${s.attendance_percentage}%</td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        async function loadPerfectAttendanceList() {
+            const response = await fetch("/api/teacher/perfect-attendance");
+            const students = await response.json();
+            const div = document.getElementById("perfectAttendanceList");
+            if (students.length === 0) {
+                div.innerHTML = "<p class='ok'>No students have 100% attendance yet.</p>";
+                return;
+            }
+
+            div.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Register Number</th>
+                            <th>Attendance %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${students.map(s => `
+                            <tr>
+                                <td>${s.name}</td>
+                                <td>${s.reg_no}</td>
+                                <td class="ok">${s.attendance_percentage}%</td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function renderAttendanceSummary(targetId, summary) {
+            const alertClass = summary.attendance_percentage < 75 ? "danger" : "ok";
+            const warning = summary.attendance_percentage < 75
+                ? "<p class='danger'>Alert: Attendance below 75%</p>"
+                : "<p class='ok'>Attendance is above 75%</p>";
+
+            document.getElementById(targetId).innerHTML = `
+                <p><b>Total Days:</b> ${summary.total_days}</p>
+                <p><b>Present:</b> ${summary.present_days}</p>
+                <p><b>Absent:</b> ${summary.absent_days}</p>
+                ${summary.leave_days > 0 ? `<p><b>Leave (Sundays):</b> ${summary.leave_days}</p>` : ""}
+                <p><b>Attendance Percentage:</b> <span class="${alertClass}">${summary.attendance_percentage}%</span></p>
+                ${warning}
+            `;
+        }
+
+        function renderAttendanceTable(targetId, records) {
+            if (!records.length) {
+                document.getElementById(targetId).innerHTML = "<p>No attendance records available.</p>";
+                return;
+            }
+            document.getElementById(targetId).innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Method</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${records.map(r => `
+                            <tr>
+                                <td>${r.attendance_date}</td>
+                                <td class="${r.status === "Present" ? "ok" : r.status === "Leave" ? "leave" : "danger"}">${r.status}</td>
+                                <td>${r.method}</td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function normalizeAttendanceDate(value) {
+            if (!value) return "";
+            const parsed = new Date(value);
+            if (!isNaN(parsed)) {
+                return parsed.toISOString().slice(0, 10);
+            }
+            const isoMatch = value.match(/(\d{4}-\d{2}-\d{2})/);
+            return isoMatch ? isoMatch[1] : "";
+        }
+
+        function renderAttendanceCalendar(targetId, records) {
+            const target = document.getElementById(targetId);
+            const recordMap = new Map(records.map(r => [normalizeAttendanceDate(r.attendance_date), r]));
+            const start = new Date(CALENDAR_START_DATE);
+            const end = new Date(CALENDAR_END_DATE);
+            const today = new Date();
+            target.innerHTML = "";
+
+            const months = [];
+            let cursor = new Date(start);
+            while (cursor <= end) {
+                months.push(new Date(cursor));
+                cursor.setMonth(cursor.getMonth() + 1);
+                cursor.setDate(1);
+            }
+
+            const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            months.forEach(monthDate => {
+                const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+                const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
+                const monthLabel = monthStart.toLocaleString("default", { month: "long", year: "numeric" });
+
+                const monthContainer = document.createElement("div");
+                monthContainer.className = "calendar-month";
+                monthContainer.innerHTML = `<div class="calendar-title">${monthLabel}</div>`;
+
+                const grid = document.createElement("div");
+                grid.className = "calendar-grid";
+                dayNames.forEach(day => {
+                    const cell = document.createElement("div");
+                    cell.className = "calendar-cell header";
+                    cell.textContent = day;
+                    grid.appendChild(cell);
+                });
+
+                const firstDayIndex = monthStart.getDay();
+                for (let i = 0; i < firstDayIndex; i++) {
+                    const emptyCell = document.createElement("div");
+                    emptyCell.className = "calendar-cell";
+                    grid.appendChild(emptyCell);
+                }
+
+                for (let day = 1; day <= monthEnd.getDate(); day++) {
+                    const currentDate = new Date(monthStart.getFullYear(), monthStart.getMonth(), day);
+                    const cell = document.createElement("div");
+                    cell.className = "calendar-cell";
+                    const isoDate = currentDate.toISOString().slice(0, 10);
+                    cell.textContent = day;
+
+                    if (currentDate < start || currentDate > end) {
+                        cell.className = "calendar-cell future";
+                    } else if (currentDate > today) {
+                        cell.className = "calendar-cell future";
+                        cell.title = "Future date";
+                    } else if (currentDate.getDay() === 0) {
+                        cell.className = "calendar-cell leave";
+                        cell.title = "Sunday holiday";
+                    } else if (recordMap.has(isoDate)) {
+                        const status = recordMap.get(isoDate).status;
+                        cell.className = `calendar-cell ${status === "Present" ? "present" : status === "Leave" ? "leave" : "absent"}`;
+                        cell.title = `${status} (${recordMap.get(isoDate).method})`;
+                    } else {
+                        cell.className = "calendar-cell absent";
+                        cell.title = "Missing record";
+                    }
+                    grid.appendChild(cell);
+                }
+
+                const legend = document.createElement("div");
+                legend.className = "calendar-legend";
+                legend.innerHTML = `
+                    <span><span class="dot" style="background:#d1fae5"></span> Present</span>
+                    <span><span class="dot" style="background:#fee2e2"></span> Absent</span>
+                    <span><span class="dot" style="background:#fef3c7"></span> Leave</span>
+                    <span><span class="dot" style="background:#f3f4f6"></span> Future / not yet marked</span>
+                `;
+
+                monthContainer.appendChild(grid);
+                monthContainer.appendChild(legend);
+                target.appendChild(monthContainer);
+            });
+        }
+
+        function drawAttendanceGraph(canvasId, present, absent) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const max = Math.max(present, absent, 1);
+            const chartHeight = 150;
+            const baseY = 200;
+            const barWidth = 100;
+
+            const presentHeight = (present / max) * chartHeight;
+            const absentHeight = (absent / max) * chartHeight;
+
+            ctx.fillStyle = "#1f9d55";
+            ctx.fillRect(100, baseY - presentHeight, barWidth, presentHeight);
+            ctx.fillStyle = "#d80027";
+            ctx.fillRect(280, baseY - absentHeight, barWidth, absentHeight);
+
+            ctx.fillStyle = "#1d2433";
+            ctx.font = "14px Arial";
+            ctx.fillText(`Present (${present})`, 100, 220);
+            ctx.fillText(`Absent (${absent})`, 280, 220);
+            ctx.fillText("Attendance Graph", 180, 30);
+        }
+    </script>
+</body>
+</html>
